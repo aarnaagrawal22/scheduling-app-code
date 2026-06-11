@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pastel Purple Scheduler</title>
+
+<style>
+:root{
+    --p1:#f5efff;
+    --p2:#eadcff;
+    --p3:#d8c2ff;
+    --p4:#c8a6ff;
+    --p5:#b88cff;
+    --text:#5b4b73;
+    --white:#ffffff;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+body{
+    min-height:100vh;
+    background:linear-gradient(135deg,var(--p1),var(--p2),var(--p3));
+    padding:30px;
+    color:var(--text);
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:25px;
+    font-size:2.5rem;
+}
+
+.card{
+    background:rgba(255,255,255,0.7);
+    backdrop-filter:blur(12px);
+    border-radius:24px;
+    padding:25px;
+    box-shadow:0 8px 25px rgba(124,85,160,0.15);
+    animation:fadeIn .6s ease;
+}
+
+.form-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:15px;
+}
+
+input,select,textarea{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:14px;
+    background:white;
+    color:var(--text);
+    outline:none;
+}
+
+textarea{
+    resize:none;
+    height:80px;
+}
+
+button{
+    border:none;
+    cursor:pointer;
+    border-radius:14px;
+    padding:14px 20px;
+    background:linear-gradient(135deg,var(--p4),var(--p5));
+    color:white;
+    font-weight:600;
+    transition:.3s;
+}
+
+button:hover{
+    transform:translateY(-3px);
+}
+
+.events{
+    margin-top:30px;
+    display:grid;
+    gap:15px;
+}
+
+.event-card{
+    background:white;
+    border-radius:20px;
+    padding:18px;
+    animation:slideIn .4s ease;
+    box-shadow:0 6px 18px rgba(124,85,160,0.12);
+    transition:.3s;
+}
+
+.event-card:hover{
+    transform:translateY(-4px);
+}
+
+.event-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:10px;
+}
+
+.event-type{
+    background:var(--p2);
+    padding:6px 12px;
+    border-radius:999px;
+    font-size:.85rem;
+}
+
+.delete{
+    background:#ffd9ec;
+    color:#a04578;
+    padding:8px 12px;
+}
+
+.link{
+    display:inline-block;
+    margin-top:8px;
+    color:#7c55a0;
+    text-decoration:none;
+    font-weight:600;
+}
+
+.link:hover{
+    text-decoration:underline;
+}
+
+.repeat-badge{
+    display:inline-block;
+    margin-top:10px;
+    background:var(--p1);
+    padding:5px 10px;
+    border-radius:999px;
+    font-size:.85rem;
+}
+
+@keyframes fadeIn{
+    from{
+        opacity:0;
+        transform:translateY(15px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+@keyframes slideIn{
+    from{
+        opacity:0;
+        transform:translateX(-20px);
+    }
+    to{
+        opacity:1;
+        transform:translateX(0);
+    }
+}
+
+@media(max-width:700px){
+    body{
+        padding:15px;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>💜 Event Scheduler</h1>
+
+<div class="card">
+
+<div class="form-grid">
+
+<div>
+<label>Event Name</label>
+<input type="text" id="title">
+</div>
+
+<div>
+<label>Event Type</label>
+<select id="type">
+<option>Meeting</option>
+<option>Class</option>
+<option>Appointment</option>
+<option>Study Session</option>
+<option>Work</option>
+<option>Personal</option>
+<option>Other</option>
+</select>
+</div>
+
+<div>
+<label>Day</label>
+<input type="date" id="date">
+</div>
+
+<div>
+<label>Start Time</label>
+<input type="time" id="start">
+</div>
+
+<div>
+<label>End Time</label>
+<input type="time" id="end">
+</div>
+
+<div>
+<label>Meeting Link</label>
+<input type="url" id="link" placeholder="https://">
+</div>
+
+<div>
+<label>Repeat</label>
+<select id="repeat">
+<option>None</option>
+<option>Daily</option>
+<option>Weekly</option>
+<option>Yearly</option>
+<option>Custom</option>
+</select>
+</div>
+
+<div>
+<label>Custom Repeat (Days)</label>
+<input type="number" id="customRepeat" min="1" placeholder="e.g. every 3 days">
+</div>
+
+</div>
+
+<br>
+
+<label>Description</label>
+<textarea id="description"></textarea>
+
+<br><br>
+
+<button onclick="addEvent()">➕ Schedule Event</button>
+
+</div>
+
+<div class="events" id="events"></div>
+
+</div>
+
+<script>
+let events = JSON.parse(localStorage.getItem("schedulerEvents")) || [];
+
+function saveEvents(){
+    localStorage.setItem(
+        "schedulerEvents",
+        JSON.stringify(events)
+    );
+}
+
+function renderEvents(){
+
+    const container =
+        document.getElementById("events");
+
+    container.innerHTML = "";
+
+    events.forEach((event,index)=>{
+
+        const card =
+        document.createElement("div");
+
+        card.className="event-card";
+
+        let repeatText =
+            event.repeat === "Custom"
+            ? `Every ${event.custom} day(s)`
+            : event.repeat;
+
+        card.innerHTML=`
+            <div class="event-header">
+                <h3>${event.title}</h3>
+                <span class="event-type">${event.type}</span>
+            </div>
+
+            <p><strong>Date:</strong> ${event.date}</p>
+
+            <p><strong>Time:</strong>
+            ${event.start}
+            -
+            ${event.end}</p>
+
+            <p>${event.description || ""}</p>
+
+            ${
+                event.link
+                ?
+                `<a class="link"
+                 href="${event.link}"
+                 target="_blank">
+                 🔗 Join Meeting
+                 </a>`
+                : ""
+            }
+
+            <div class="repeat-badge">
+                🔄 ${repeatText}
+            </div>
+
+            <br><br>
+
+            <button class="delete"
+            onclick="deleteEvent(${index})">
+            Delete
+            </button>
+        `;
+
+        container.appendChild(card);
+    });
+}
+
+function addEvent(){
+
+    const repeat =
+        document.getElementById("repeat").value;
+
+    const event = {
+        title:
+        document.getElementById("title").value,
+
+        type:
+        document.getElementById("type").value,
+
+        date:
+        document.getElementById("date").value,
+
+        start:
+        document.getElementById("start").value,
+
+        end:
+        document.getElementById("end").value,
+
+        link:
+        document.getElementById("link").value,
+
+        description:
+        document.getElementById("description").value,
+
+        repeat,
+
+        custom:
+        document.getElementById("customRepeat").value
+    };
+
+    if(!event.title || !event.date){
+        alert("Please fill event name and date.");
+        return;
+    }
+
+    events.push(event);
+
+    saveEvents();
+    renderEvents();
+
+    document.querySelectorAll(
+        "input, textarea"
+    ).forEach(el=>{
+        if(el.type !== "date")
+            el.value="";
+    });
+
+    document.getElementById("repeat").value="None";
+}
+
+function deleteEvent(index){
+
+    events.splice(index,1);
+
+    saveEvents();
+    renderEvents();
+}
+
+renderEvents();
+</script>
+
+</body>
+</html>
